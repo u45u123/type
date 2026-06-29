@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Master Pro</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e272e;
+            color: #d2dae2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .container {
+            background-color: #2c3e50;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            position: relative;
+        }
+        
+        h1 { color: #0fbcf9; margin-top: 0; }
+
+        /* 상태 표시바 (타이머, 정확도) */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            background-color: #1e272e;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: 2px solid #3c40c6;
+        }
+        .timer { color: #ff3f34; font-size: 1.5em; }
+        .stats { color: #0be881; }
+
+        /* 모드 선택 버튼 */
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .mode-btn {
+            background-color: #485460;
+            color: #d2dae2;
+            border: 2px solid transparent;
+            padding: 10px 15px;
+            font-size: 1em;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .mode-btn:hover { background-color: #575fcf; }
+        .mode-btn.active {
+            background-color: #575fcf;
+            border-color: #0fbcf9;
+            color: white;
+            box-shadow: 0 0 10px #0fbcf9;
+        }
+
+        /* 제시어 화면 */
+        #target-display {
+            font-size: 2em;
+            letter-spacing: 2px;
+            font-weight: bold;
+            color: #fff;
+            background: #1e272e;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            min-height: 50px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+        .char {
+            border-bottom: 3px solid transparent;
+            padding: 0 2px;
+        }
+        .char.current {
+            border-bottom: 3px solid #ff3f34;
+            color: #ff3f34;
+            animation: blink 1s infinite;
+        }
+        .char.correct { color: #0be881; opacity: 0.7; }
+        .char.wrong { color: #ff3f34; text-decoration: line-through; }
+        
+        @keyframes blink { 50% { border-color: transparent; } }
+
+        /* 손 모양 CSS 디자인 */
+        .hands-container {
+            display: flex;
+            justify-content: center;
+            gap: 100px;
+            margin-bottom: 20px;
+        }
+        .hand {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            height: 70px;
+            position: relative;
+        }
+        .finger {
+            width: 18px;
+            background-color: #808e9b;
+            border-radius: 10px 10px 0 0;
+            transition: 0.1s;
+        }
+        .pinky { height: 40px; }
+        .ring { height: 55px; }
+        .middle { height: 65px; }
+        .index { height: 50px; }
+        .thumb { 
+            height: 35px; 
+            border-radius: 10px;
+            position: absolute;
+            bottom: -15px;
+        }
+        .left-hand .thumb { right: -30px; transform: rotate(45deg); }
+        .right-hand .thumb { left: -30px; transform: rotate(-45deg); }
+        
+        .finger.highlight { background-color: #ff3f34; box-shadow: 0 0 12px #ff3f34; }
+
+        /* 가상 키보드 */
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #1e272e;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #485460;
+        }
+        .row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+        .key {
+            background: #485460;
+            border: 1px solid #2c3e50;
+            border-radius: 4px;
+            min-width: 38px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #d2dae2;
+            box-shadow: 0 3px 0 #1e272e;
+            text-transform: uppercase;
+            transition: 0.1s;
+        }
+        .key.highlight {
+            background-color: #ff3f34;
+            color: white;
+            border-color: #ff3f34;
+            box-shadow: 0 3px 0 #c0392b;
+            transform: translateY(2px);
+        }
+        .key.pressed {
+            background-color: #d2dae2;
+            color: #1e272e;
+            transform: translateY(3px);
+            box-shadow: 0 0 0 #1e272e;
+        }
+        .key-space { width: 250px; }
+        .key-shift { width: 70px; font-size: 0.7em; }
+
+        /* 리더보드 */
+        .leaderboard-section {
+            margin-top: 30px;
+            background: #1e272e;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .leaderboard-section h3 { color: #ffd32a; margin-top: 0; text-align: center; }
+        #leaderboard-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        #leaderboard-list li {
+            padding: 10px;
+            border-bottom: 1px solid #485460;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+        #leaderboard-list li:nth-child(1) { color: #ffd32a; font-size: 1.1em; } /* 1등 금색 */
+        #leaderboard-list li:nth-child(2) { color: #d2dae2; } /* 2등 은색 */
+        #leaderboard-list li:nth-child(3) { color: #cd6133; } /* 3등 동색 */
+
+        /* 게임 오버 모달 */
+        #modal-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            border-radius: 12px;
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #2c3e50;
+            padding: 40px;
+            border-radius: 12px;
+            border: 2px solid #0fbcf9;
+            text-align: center;
+            width: 80%;
+            max-width: 400px;
+        }
+        .modal-content h2 { color: #0fbcf9; margin-top: 0; font-size: 2em; }
+        .modal-score { font-size: 1.5em; color: #0be881; margin: 20px 0; }
+        #player-name {
+            width: 80%;
+            padding: 10px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 4px;
+            text-align: center;
+            margin-bottom: 20px;
+            outline: none;
+        }
+        #save-btn {
+            background: #0fbcf9;
+            color: #1e272e;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #save-btn:hover { background: #4bcffa; }
+        
+        #instruction { color: #808e9b; margin-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Typing Master Pro</h1>
+        
+        <div class="hud">
+            <div>Accuracy: <span id="accuracy-display" class="stats">100%</span></div>
+            <div class="timer">Time: <span id="timer-display">60</span>s</div>
+            <div>WPM: <span id="wpm-display" class="stats">0</span></div>
+        </div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('keys')">1. Keys</button>
+            <button class="mode-btn" onclick="setMode('words')">2. Words</button>
+            <button class="mode-btn" onclick="setMode('sentences')">3. Sentences</button>
+            <button class="mode-btn" onclick="setMode('symbols')">4. Symbols</button>
+        </div>
+
+        <div id="target-display"></div>
+        <div id="instruction">Start typing to begin the 60-second timer!</div>
+
+        <div class="hands-container">
+            <div class="hand left-hand">
+                <div class="finger pinky" id="finger-LP"></div>
+                <div class="finger ring" id="finger-LR"></div>
+                <div class="finger middle" id="finger-LM"></div>
+                <div class="finger index" id="finger-LI"></div>
+                <div class="finger thumb" id="finger-LT"></div>
+            </div>
+            <div class="hand right-hand">
+                <div class="finger thumb" id="finger-RT"></div>
+                <div class="finger index" id="finger-RI"></div>
+                <div class="finger middle" id="finger-RM"></div>
+                <div class="finger ring" id="finger-RR"></div>
+                <div class="finger pinky" id="finger-RP"></div>
+            </div>
+        </div>
+
+        <div class="keyboard" id="keyboard"></div>
+
+        <div class="leaderboard-section">
+            <h3>🏆 Local Top Scores (WPM)</h3>
+            <ul id="leaderboard-list">
+                </ul>
+        </div>
+
+        <div id="modal-overlay">
+            <div class="modal-content">
+                <h2>Time's Up!</h2>
+                <div class="modal-score" id="final-score-text">0 WPM<br>100% Accuracy</div>
+                <input type="text" id="player-name" placeholder="Enter your name" maxlength="15" autocomplete="off">
+                <br>
+                <button id="save-btn" onclick="saveScore()">Save Score & Restart</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const keyboardLayout = [
+            [
+                { char: '1', finger: 'LP' }, { char: '2', finger: 'LR' }, { char: '3', finger: 'LM' }, { char: '4', finger: 'LI' }, { char: '5', finger: 'LI' },
+                { char: '6', finger: 'RI' }, { char: '7', finger: 'RI' }, { char: '8', finger: 'RM' }, { char: '9', finger: 'RR' }, { char: '0', finger: 'RP' },
+                { char: '-', finger: 'RP' }, { char: '=', finger: 'RP' }
+            ],
+            [
+                { char: 'q', finger: 'LP' }, { char: 'w', finger: 'LR' }, { char: 'e', finger: 'LM' }, { char: 'r', finger: 'LI' }, { char: 't', finger: 'LI' },
+                { char: 'y', finger: 'RI' }, { char: 'u', finger: 'RI' }, { char: 'i', finger: 'RM' }, { char: 'o', finger: 'RR' }, { char: 'p', finger: 'RP' },
+                { char: '[', finger: 'RP' }, { char: ']', finger: 'RP' }
+            ],
+            [
+                { char: 'a', finger: 'LP' }, { char: 's', finger: 'LR' }, { char: 'd', finger: 'LM' }, { char: 'f', finger: 'LI' }, { char: 'g', finger: 'LI' },
+                { char: 'h', finger: 'RI' }, { char: 'j', finger: 'RI' }, { char: 'k', finger: 'RM' }, { char: 'l', finger: 'RR' }, { char: ';', finger: 'RP' }, { char: "'", finger: 'RP' }
+            ],
+            [
+                { char: 'Shift', finger: 'LP', class: 'key-shift', id: 'l-shift' },
+                { char: 'z', finger: 'LP' }, { char: 'x', finger: 'LR' }, { char: 'c', finger: 'LM' }, { char: 'v', finger: 'LI' }, { char: 'b', finger: 'LI' },
+                { char: 'n', finger: 'RI' }, { char: 'm', finger: 'RI' }, { char: ',', finger: 'RM' }, { char: '.', finger: 'RR' }, { char: '/', finger: 'RP' },
+                { char: 'Shift', finger: 'RP', class: 'key-shift', id: 'r-shift' }
+            ],
+            [
+                { char: ' ', finger: 'RT', class: 'key-space' }
+            ]
+        ];
+
+        const shiftMap = {
+            '!':'1', '@':'2', '#':'3', '$':'4', '%':'5', '^':'6', '&':'7', '*':'8', '(':'9', ')':'0',
+            '_':'-', '+':'=', '{':'[', '}':']', '|':'\\', ':':';', '"':"'", '<':',', '>':'.', '?':'/'
+        };
+
+        const data = {
+            keys: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890".split(""),
+            words: ["Jesus", "Christ", "Moses", "David", "Abraham", "Paul", "Peter", "Mary", "Joseph", "John", "James", "Noah", "Isaac", "Jacob", "Elijah", "Daniel", "Matthew", "Luke", "Mark", "Samuel", "Faith", "Grace", "Love", "Hope", "Peace", "Joy", "Truth", "Light", "Word", "Heaven"],
+            sentences: [
+                "In the beginning God created the heavens and the earth.",
+                "The Lord is my shepherd, I lack nothing.",
+                "For God so loved the world that he gave his one and only Son.",
+                "I can do all this through him who gives me strength.",
+                "Trust in the Lord with all your heart.",
+                "Love your neighbor as yourself."
+            ],
+            symbols: "! @ # $ % ^ & * ( ) _ + = - { } [ ] | \\ : ; \" ' < > , . ? /".split(" ")
+        };
+
+        let currentMode = 'keys';
+        let currentTarget = "";
+        let currentIndex = 0;
+        
+        // Game State Variables
+        let isPlaying = false;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let totalTyped = 0;
+        let correctTyped = 0;
+        let finalWPM = 0;
+        let finalAcc = 0;
+
+        function renderKeyboard() {
+            const kbContainer = document.getElementById("keyboard");
+            kbContainer.innerHTML = "";
+            keyboardLayout.forEach(row => {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "row";
+                row.forEach(key => {
+                    const keyDiv = document.createElement("div");
+                    keyDiv.className = `key ${key.class || ""}`;
+                    const baseId = key.id ? key.id : (key.char === " " ? "space" : key.char);
+                    keyDiv.id = `key-${baseId}`;
+                    keyDiv.textContent = key.char === " " ? "SPACE" : key.char;
+                    rowDiv.appendChild(keyDiv);
+                });
+                kbContainer.appendChild(rowDiv);
+            });
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            event.target.blur();
+            if(!isPlaying) nextTarget();
+        }
+
+        function nextTarget() {
+            const list = data[currentMode];
+            currentTarget = list[Math.floor(Math.random() * list.length)];
+            currentIndex = 0;
+            renderTarget();
+            highlightNext();
+        }
+
+        function renderTarget() {
+            const display = document.getElementById("target-display");
+            display.innerHTML = "";
+            for (let i = 0; i < currentTarget.length; i++) {
+                const span = document.createElement("span");
+                span.className = "char";
+                span.id = `char-${i}`;
+                span.textContent = currentTarget[i] === " " ? "\u00A0" : currentTarget[i];
+                display.appendChild(span);
+            }
+        }
+
+        function highlightNext() {
+            document.querySelectorAll('.key').forEach(el => el.classList.remove('highlight'));
+            document.querySelectorAll('.finger').forEach(el => el.classList.remove('highlight'));
+            document.querySelectorAll('.char').forEach(el => el.classList.remove('current'));
+
+            if (currentIndex >= currentTarget.length) {
+                setTimeout(nextTarget, 200);
+                return;
+            }
+
+            const charEl = document.getElementById(`char-${currentIndex}`);
+            if(charEl) charEl.classList.add('current');
+
+            const expectedChar = currentTarget[currentIndex];
+            const baseChar = expectedChar.toLowerCase();
+            const isUpper = expectedChar !== baseChar && expectedChar === expectedChar.toUpperCase();
+            const requiresShift = isUpper || shiftMap.hasOwnProperty(expectedChar);
+            const keyToHighlight = shiftMap[expectedChar] || baseChar;
+
+            if (requiresShift) {
+                let baseFinger = 'LP';
+                for (let row of keyboardLayout) {
+                    for (let key of row) {
+                        if (key.char === keyToHighlight) baseFinger = key.finger;
+                    }
+                }
+                const isLeftHand = baseFinger.startsWith('L');
+                const shiftId = isLeftHand ? 'key-r-shift' : 'key-l-shift';
+                const shiftFingerId = isLeftHand ? 'finger-RP' : 'finger-LP';
+                
+                const shiftEl = document.getElementById(shiftId);
+                if (shiftEl) shiftEl.classList.add('highlight');
+                const shiftFingerEl = document.getElementById(shiftFingerId);
+                if (shiftFingerEl) shiftFingerEl.classList.add('highlight');
+            }
+            
+            const keyId = keyToHighlight === " " ? "space" : keyToHighlight;
+            const keyEl = document.getElementById(`key-${keyId}`);
+            if (keyEl) keyEl.classList.add('highlight');
+
+            for (let row of keyboardLayout) {
+                for (let key of row) {
+                    if (key.char === keyToHighlight) {
+                        const fingerEl = document.getElementById(`finger-${key.finger}`);
+                        if (fingerEl) fingerEl.classList.add('highlight');
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Timer and Game Logic
+        function startGame() {
+            if (isPlaying) return;
+            isPlaying = true;
+            timeLeft = 60;
+            totalTyped = 0;
+            correctTyped = 0;
+            document.getElementById('instruction').textContent = "Typing...";
+            document.getElementById('instruction').style.color = "#0be881";
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-display').textContent = timeLeft;
+                updateStats();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateStats() {
+            // WPM = (Total correct chars / 5) / (Time spent in minutes)
+            let timeSpent = 60 - timeLeft;
+            if (timeSpent === 0) timeSpent = 1;
+            
+            const words = correctTyped / 5;
+            const minutes = timeSpent / 60;
+            const wpm = Math.round(words / minutes);
+            
+            const accuracy = totalTyped === 0 ? 100 : Math.round((correctTyped / totalTyped) * 100);
+            
+            document.getElementById('wpm-display').textContent = wpm;
+            document.getElementById('accuracy-display').textContent = accuracy + "%";
+            
+            finalWPM = wpm;
+            finalAcc = accuracy;
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('final-score-text').innerHTML = `${finalWPM} WPM<br>${finalAcc}% Accuracy`;
+            document.getElementById('player-name').focus();
+        }
+
+        function saveScore() {
+            const nameInput = document.getElementById('player-name').value.trim() || "Anonymous";
+            const newScore = { name: nameInput, wpm: finalWPM, acc: finalAcc, date: new Date().toLocaleDateString() };
+            
+            // LocalStorage에서 기존 점수 불러오기
+            let scores = JSON.parse(localStorage.getItem('typingScores')) || [];
+            scores.push(newScore);
+            
+            // WPM 기준으로 내림차순 정렬, 상위 5개만 유지
+            scores.sort((a, b) => b.wpm - a.wpm);
+            scores = scores.slice(0, 5);
+            localStorage.setItem('typingScores', JSON.stringify(scores));
+            
+            // 리셋 및 UI 업데이트
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('player-name').value = "";
+            document.getElementById('timer-display').textContent = "60";
+            document.getElementById('wpm-display').textContent = "0";
+            document.getElementById('accuracy-display').textContent = "100%";
+            document.getElementById('instruction').textContent = "Start typing to begin the 60-second timer!";
+            document.getElementById('instruction').style.color = "#808e9b";
+            
+            loadLeaderboard();
+            nextTarget();
+        }
+
+        function loadLeaderboard() {
+            const scores = JSON.parse(localStorage.getItem('typingScores')) || [];
+            const listEl = document.getElementById('leaderboard-list');
+            listEl.innerHTML = "";
+            
+            if (scores.length === 0) {
+                listEl.innerHTML = "<li>No scores yet. Play to set a record!</li>";
+                return;
+            }
+            
+            scores.forEach((s, index) => {
+                const li = document.createElement('li');
+                const rankText = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
+                li.innerHTML = `<span>${rankText} ${s.name}</span> <span>${s.wpm} WPM (${s.acc}%)</span>`;
+                listEl.appendChild(li);
+            });
+        }
+
+        // Input Handling
+        document.addEventListener("keyup", function(event) {
+            if (event.key === "Shift") {
+                document.getElementById('key-l-shift').classList.remove('pressed');
+                document.getElementById('key-r-shift').classList.remove('pressed');
+            }
+        });
+
+        document.addEventListener("keydown", function(event) {
+            // 모달창이 열려있으면 게임 입력 무시 (이름 입력 허용)
+            if (document.getElementById('modal-overlay').style.display === 'flex') {
+                if (event.key === "Enter") saveScore();
+                return;
+            }
+
+            if (event.code === "Space") event.preventDefault(); 
+            if (event.key === "Shift") {
+                document.getElementById('key-l-shift').classList.add('pressed');
+                document.getElementById('key-r-shift').classList.add('pressed');
+                return;
+            }
+            if (event.key === "CapsLock" || event.key === "Tab") return;
+            
+            if (!isPlaying) startGame();
+            
+            const expectedChar = currentTarget[currentIndex];
+            const pressedChar = event.key;
+
+            let visualKey = pressedChar.toLowerCase();
+            if (shiftMap[pressedChar]) visualKey = shiftMap[pressedChar];
+            const keyId = pressedChar === " " ? "space" : visualKey;
+            
+            const keyEl = document.getElementById(`key-${keyId}`);
+            if (keyEl) {
+                keyEl.classList.add('pressed');
+                setTimeout(() => keyEl.classList.remove('pressed'), 150);
+            }
+
+            totalTyped++;
+            const charEl = document.getElementById(`char-${currentIndex}`);
+            
+            if (pressedChar === expectedChar) {
+                correctTyped++;
+                charEl.classList.remove('wrong');
+                charEl.classList.add('correct');
+                currentIndex++;
+                highlightNext();
+            } else {
+                // 오타 발생 시 붉은색 처리
+                charEl.classList.add('wrong');
+            }
+            
+            // 실시간 상태 업데이트 (시간이 흐르기 전이라도 타수가 오르면 즉시 반영)
+            updateStats();
+        });
+
+        renderKeyboard();
+        nextTarget();
+        loadLeaderboard();
+
+    </script>
+</body>
+</html>
